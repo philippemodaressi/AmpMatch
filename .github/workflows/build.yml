@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfigurera
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Bygg
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Packa ihop
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R build/*_artefacts/Release/VST3/*.vst3 dist/ 2>/dev/null || true
+          cp -R build/*_artefacts/Release/AU/*.component dist/ 2>/dev/null || true
+          cp -R build/*_artefacts/Release/Standalone/* dist/ 2>/dev/null || true
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-${{ runner.os }}
+          path: dist
